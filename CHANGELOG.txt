@@ -5,6 +5,11 @@ All notable changes to the encryption engine of nas-os are documented in this fi
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0]
+
+- New operation `copy`. It reads each original and writes its encrypted copy elsewhere, leaving
+  the original as it is, so a backup never writes a file in clear on its destination.
+
 ## [0.1.0]
 
 - First release of the engine. Files become OpenPGP messages that GnuPG also opens, unlocked by

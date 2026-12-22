@@ -48,11 +48,17 @@ launcher. `nas-cipher --version` prints the version.
 | `PUT /rules/{id}`               | Creates the key of a rule with its password                                 |
 | `DELETE /rules/{id}`            | Removes the key of a rule once its password is confirmed                    |
 | `POST /inspect`                 | For up to 1000 paths, whether each is encrypted and who can open it         |
-| `POST /jobs`                    | Starts sealing or opening files and folders, in place                       |
+| `POST /jobs`                    | Starts sealing or opening files and folders in place, or sealing copies     |
 | `GET /jobs`, `GET /jobs/{id}`   | Progress, files written, files left as they were and failures               |
 | `DELETE /jobs/{id}`             | Cancels an operation, the file being worked on stays intact                 |
 | `POST /preview`                 | The content of an encrypted file up to 100 MB, decrypted in memory only     |
 | `DELETE /remembered`            | Forgets the remembered passwords and unlocked keys                          |
+
+An operation is `{"action": "seal", "paths", "lock"}` or `{"action": "open", "paths", "password",
+"remember"}`, both in place, or `{"action": "copy", "copies": [{"from", "to"}], "lock"}`. A copy reads
+each original and writes its encrypted copy at `to`, a name ending in `.gpg` in a folder that exists,
+and leaves the original as it is. Its report counts as a seal. A lock is `{"kind": "default"}`,
+`{"kind": "rule", "id"}` or `{"kind": "password", "password"}`.
 
 Errors come as a status and a body `{"error": "<code>"}` with a stable code. A password, the words
 and the unlocked keys stay in the memory of the service only. They are remembered for 5 minutes

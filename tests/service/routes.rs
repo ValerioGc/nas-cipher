@@ -409,6 +409,76 @@ async fn seals_previews_and_opens_files_with_the_default_key() {
 }
 
 #[tokio::test]
+async fn seals_copies_elsewhere_and_leaves_the_originals_alone() {
+    let (service, _) = Service::active().await;
+    fs::create_dir(service.dir.path().join("storage/backup")).expect("folder");
+    let original = service.file("photo.jpg", b"photo");
+    let ready = service.file("ready.txt", b"plain");
+    let already = service
+        .job(json!({ "action": "seal", "paths": [ready], "lock": { "kind": "default" } }))
+        .await;
+    assert_eq!(already["failures"], json!([]));
+    let ready = format!("{ready}.gpg");
+    let copy = service.storage("backup/photo.jpg.gpg");
+    let copies = |copies: Value| json!({ "action": "copy", "copies": copies, "lock": { "kind": "default" } });
+
+    let report = service
+        .job(copies(json!([
+            { "from": original, "to": copy },
+            { "from": ready, "to": service.storage("backup/ready.txt.gpg") },
+        ])))
+        .await;
+    assert_eq!(report["state"], "done");
+    assert_eq!(report["action"], "seal");
+    assert_eq!(report["written"], json!([copy]));
+    assert_eq!(report["skipped"], 1);
+    assert_eq!(fs::read(&original).expect("original kept"), b"photo");
+    assert!(!Path::new(&service.storage("backup/ready.txt.gpg")).exists());
+    let shown = service
+        .call(
+            "POST",
+            "/preview",
+            json!({ "path": copy, "password": PASSWORD }),
+        )
+        .await;
+    assert_eq!(shown.body, b"photo");
+
+    let again = service
+        .job(copies(json!([{ "from": original, "to": copy }])))
+        .await;
+    assert_eq!(again["failures"][0]["error"], "target_exists");
+
+    let refused = |copies_sent: Value| {
+        let request = copies(copies_sent);
+        let service = &service;
+        async move { service.call("POST", "/jobs", request).await.error() }
+    };
+    assert_eq!(
+        refused(json!([{ "from": original, "to": service.storage("backup/photo.jpg") }])).await,
+        "invalid_path"
+    );
+    assert_eq!(
+        refused(json!([{ "from": original, "to": service.storage("missing/photo.jpg.gpg") }]))
+            .await,
+        "invalid_path"
+    );
+    assert_eq!(
+        refused(json!([{ "from": service.storage("backup"), "to": service.storage("b.gpg") }]))
+            .await,
+        "not_a_file"
+    );
+    assert_eq!(
+        refused(json!([
+            { "from": original, "to": service.storage("backup/one.gpg") },
+            { "from": original, "to": service.storage("backup/two.gpg") },
+        ]))
+        .await,
+        "duplicate_path"
+    );
+    assert_eq!(refused(json!([])).await, "too_many_files");
+}
+
+#[tokio::test]
 async fn locks_files_with_their_own_password_and_opens_them_with_the_words() {
     let (service, words) = Service::active().await;
     let file = service.file("letter.txt", b"letter");

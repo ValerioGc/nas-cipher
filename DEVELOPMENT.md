@@ -17,7 +17,7 @@ src/
   service/
     mod.rs     # State, socket and graceful stop
     routes.rs  # HTTP API
-    opening.rs # What opens each file of a request, sealing and opening in place
+    opening.rs # What opens each file of a request, sealing in place or into a copy, opening in place
     jobs.rs    # Operations running in the background, with progress and cancellation
     secrets.rs # Passwords of requests, remembered secrets, wait after wrong passwords
     paths.rs   # Paths kept under the storage root, folders walked without following links

@@ -12,7 +12,7 @@ use super::ServiceState;
 use crate::inspect::{self, Envelope};
 use crate::keys::UnlockedKey;
 use crate::open::{open_in_place, Opener};
-use crate::seal::{seal_in_place, Recipients};
+use crate::seal::{seal, seal_in_place, Recipients};
 use crate::{CipherError, Control, SignedPublicKey};
 
 pub const DEFAULT_KEY: &str = "default";
@@ -217,8 +217,15 @@ pub struct SealWork {
     pub password: Option<Secret>,
 }
 
-impl Work for SealWork {
-    fn run(&self, path: &Path, control: &Control<'_>) -> Result<Option<PathBuf>, &'static str> {
+impl SealWork {
+    /// Seals `path` for the recipients of the operation, into `target` or else beside itself. A
+    /// file already encrypted is left as it is.
+    fn seal(
+        &self,
+        path: &Path,
+        target: Option<&Path>,
+        control: &Control<'_>,
+    ) -> Result<Option<PathBuf>, &'static str> {
         if inspect::looks_encrypted(path).map_err(|error| error.code())? {
             return Ok(None);
         }
@@ -227,9 +234,31 @@ impl Work for SealWork {
             keys: self.keys.iter().collect(),
             password: password.as_ref(),
         };
-        seal_in_place(path, &recipients, control)
-            .map(Some)
-            .map_err(|error| error.code())
+        let sealed = match target {
+            Some(target) => seal(path, target, &recipients, control).map(|()| target.to_path_buf()),
+            None => seal_in_place(path, &recipients, control),
+        };
+        sealed.map(Some).map_err(|error| error.code())
+    }
+}
+
+impl Work for SealWork {
+    fn run(&self, path: &Path, control: &Control<'_>) -> Result<Option<PathBuf>, &'static str> {
+        self.seal(path, None, control)
+    }
+}
+
+/// Seals copies of files elsewhere, leaving the originals as they are.
+pub struct CopyWork {
+    pub seal: SealWork,
+    /// Where the copy of each original goes.
+    pub targets: HashMap<PathBuf, PathBuf>,
+}
+
+impl Work for CopyWork {
+    fn run(&self, path: &Path, control: &Control<'_>) -> Result<Option<PathBuf>, &'static str> {
+        let target = self.targets.get(path).ok_or("invalid_path")?;
+        self.seal.seal(path, Some(target), control)
     }
 }
 

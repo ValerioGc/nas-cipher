@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -14,7 +15,7 @@ use serde_json::{json, Value};
 use super::error::ApiError;
 use super::jobs::{Action, Report};
 use super::opening::{
-    Keyring, Lock, OpenWork, Opening, SealWork, DEFAULT_KEY, RECOVERY_KEY, RULE_PREFIX,
+    CopyWork, Keyring, Lock, OpenWork, Opening, SealWork, DEFAULT_KEY, RECOVERY_KEY, RULE_PREFIX,
 };
 use super::paths::{self, resolve};
 use super::secrets::Secret;
@@ -22,6 +23,7 @@ use super::ServiceState;
 use crate::keys::{self, UnlockedKey};
 use crate::open::open_to_memory;
 use crate::phrase::RecoveryPhrase;
+use crate::seal::EXTENSION;
 use crate::{inspect, CipherError};
 
 /// Largest file shown without writing it in clear on the disk.
@@ -349,10 +351,20 @@ enum LockRequest {
 }
 
 #[derive(Deserialize)]
+struct CopyRequest {
+    from: String,
+    to: String,
+}
+
+#[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case")]
 enum JobRequest {
     Seal {
         paths: Vec<String>,
+        lock: LockRequest,
+    },
+    Copy {
+        copies: Vec<CopyRequest>,
         lock: LockRequest,
     },
     Open {
@@ -379,7 +391,64 @@ fn selected_files(state: &ServiceState, raw: &[String]) -> Result<(Vec<PathBuf>,
     Ok((files, bytes))
 }
 
-/// Starts sealing or opening the selected files. The operation goes on after the answer.
+/// The keys and the password a seal is meant for, always with the recovery key.
+fn seal_work(keyring: Keyring, lock: LockRequest) -> Result<SealWork, ApiError> {
+    let (mut keys, password) = match lock {
+        LockRequest::Default => (vec![key_of(&keyring, DEFAULT_KEY)?], None),
+        LockRequest::Rule { id } => (vec![key_of(&keyring, &rule_key(&id))?], None),
+        LockRequest::Password { password } => {
+            strong(&password)?;
+            (Vec::new(), Some(password))
+        }
+    };
+    keys.push(keyring.recovery);
+    Ok(SealWork { keys, password })
+}
+
+/// The originals of a copy operation, in order, with their targets and their total size.
+struct Copies {
+    files: Vec<PathBuf>,
+    targets: HashMap<PathBuf, PathBuf>,
+    bytes: u64,
+}
+
+/// Resolves a copy operation. An original is a regular file sent once, a target an encrypted name
+/// in a folder that exists.
+fn copy_targets(state: &ServiceState, copies: &[CopyRequest]) -> Result<Copies, ApiError> {
+    if copies.is_empty() || copies.len() > paths::MAX_FILES {
+        return Err(ApiError::InvalidRequest("too_many_files"));
+    }
+    let mut files = Vec::with_capacity(copies.len());
+    let mut targets = HashMap::with_capacity(copies.len());
+    let mut bytes = 0u64;
+    for copy in copies {
+        let from = resolve(&state.root, &copy.from)?;
+        let to = resolve(&state.root, &copy.to)?;
+        let sealed = to
+            .extension()
+            .is_some_and(|extension| extension == EXTENSION);
+        if !sealed || to == from {
+            return Err(ApiError::InvalidPath);
+        }
+        let metadata = from.symlink_metadata().map_err(|_| ApiError::InvalidPath)?;
+        if !metadata.is_file() {
+            return Err(CipherError::NotAFile(from).into());
+        }
+        if targets.insert(from.clone(), to).is_some() {
+            return Err(ApiError::InvalidRequest("duplicate_path"));
+        }
+        bytes = bytes.saturating_add(metadata.len());
+        files.push(from);
+    }
+    Ok(Copies {
+        files,
+        targets,
+        bytes,
+    })
+}
+
+/// Starts sealing or opening the selected files, or sealing copies of them elsewhere. The
+/// operation goes on after the answer.
 async fn start_job(
     State(state): Shared,
     Json(request): Json<JobRequest>,
@@ -393,22 +462,28 @@ async fn start_job(
     let shared = state.clone();
     let report = blocking(move || match request {
         JobRequest::Seal { paths, lock } => {
-            let keyring = state.keyring()?;
-            let (keys, password) = match lock {
-                LockRequest::Default => (vec![key_of(&keyring, DEFAULT_KEY)?], None),
-                LockRequest::Rule { id } => (vec![key_of(&keyring, &rule_key(&id))?], None),
-                LockRequest::Password { password } => {
-                    strong(&password)?;
-                    (Vec::new(), Some(password))
-                }
-            };
-            let mut keys = keys;
-            keys.push(keyring.recovery);
+            let work = seal_work(state.keyring()?, lock)?;
             let (files, bytes) = selected_files(&state, &paths)?;
-            let work = SealWork { keys, password };
             Ok(state
                 .jobs
                 .start(Action::Seal, files, bytes.saturating_mul(2), work)
+                .report())
+        }
+        JobRequest::Copy { copies, lock } => {
+            let seal = seal_work(state.keyring()?, lock)?;
+            let copies = copy_targets(&state, &copies)?;
+            let work = CopyWork {
+                seal,
+                targets: copies.targets,
+            };
+            Ok(state
+                .jobs
+                .start(
+                    Action::Seal,
+                    copies.files,
+                    copies.bytes.saturating_mul(2),
+                    work,
+                )
                 .report())
         }
         JobRequest::Open {
