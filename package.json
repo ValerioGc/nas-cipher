@@ -1,0 +1,21 @@
+{
+  "name": "nas-cipher",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Encryption engine of the NAS system",
+  "author": {
+    "name": "ValerioGc"
+  },
+  "engines": {
+    "node": "^22.18.0 || >=24.12.0"
+  },
+  "scripts": {
+    "test": "cargo test && npm run test:scripts",
+    "test:scripts": "node --test 'tests/scripts/*.test.mjs'",
+    "coverage:rust": "node -e \"require('fs').mkdirSync('coverage',{recursive:true})\" && cargo llvm-cov --remap-path-prefix --lcov --output-path coverage/lcov.info",
+    "release:test": "node scripts/release/prepare_release.mjs",
+    "release:package": "node scripts/release/build_package.mjs",
+    "release:merge": "node scripts/release/merge_release.mjs"
+  }
+}

@@ -1,0 +1,13 @@
+# Changelog
+
+All notable changes to the encryption engine of nas-os are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
+uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0]
+
+- First release of the engine. Files become OpenPGP messages that GnuPG also opens, unlocked by
+  their own password, by a key of the NAS or by the recovery key derived from 24 words.
+- Service on a Unix socket reachable only by the launcher, with operations in the background,
+  progress, cancellation and preview in memory.

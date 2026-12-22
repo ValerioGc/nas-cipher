@@ -1,0 +1,59 @@
+# The encryption engine of the NAS. It keeps the keys in its state directory and seals and opens
+# the files of the data disks for the launcher, the only client its socket admits. Installed by
+# system/packages/cipher_installation/install.sh, enabled only once the engine is activated from
+# the security center.
+#
+# The socket folder belongs to the launcher (user nas-os), which the engine admits as its owner,
+# and to the group nas-cipher, so no application can reach the socket or put one in its place.
+
+[Unit]
+Description=nas-os encryption engine
+Documentation=https://github.com/ValerioGc/nas-cipher
+
+[Service]
+Type=exec
+ExecStartPre=+/usr/bin/install -d -m 0770 -o nas-os -g nas-cipher /run/nas-cipher
+ExecStart=/usr/local/bin/nas-cipher serve --listen /run/nas-cipher/cipher.sock --keys /var/lib/nas-cipher/keys --root /srv/storage
+DynamicUser=yes
+SupplementaryGroups=nas-cipher nas-storage
+StateDirectory=nas-cipher
+StateDirectoryMode=0700
+ReadWritePaths=/run/nas-cipher -/srv/storage
+UMask=0007
+Environment=TOKIO_WORKER_THREADS=2 MALLOC_ARENA_MAX=2
+Restart=on-failure
+RestartSec=2
+
+# Behind what the person is doing on the NAS.
+Nice=10
+CPUWeight=50
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+
+# No network at all, only its Unix socket.
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

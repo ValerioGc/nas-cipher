@@ -1,0 +1,23 @@
+# Rust build and analysis output
+/target/
+/coverage/
+
+# Generated release artifacts
+/release-assets/
+/release-notes.md
+
+# Node tooling
+node_modules/
+/pnpm-lock.yaml
+
+# Local editor and assistant settings
+/.vscode/
+/.idea/
+/CLAUDE.md
+/.claude/
+*.local
+*.sw?
+
+# Logs and operating system metadata
+*.log
+.DS_Store
