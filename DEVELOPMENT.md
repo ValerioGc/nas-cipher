@@ -17,7 +17,7 @@ src/
   service/
     mod.rs     # State, socket and graceful stop
     routes.rs  # HTTP API
-    opening.rs # What opens each file of a request, sealing in place or into a copy, opening in place
+    opening.rs # Work on each file of a job, sealing in place or into a copy, opening in place
     jobs.rs    # Operations running in the background, with progress and cancellation
     secrets.rs # Passwords of requests, remembered secrets, wait after wrong passwords
     paths.rs   # Paths kept under the storage root, folders walked without following links
@@ -86,5 +86,16 @@ npm run test:scripts
 
 `npm run release:test` runs them all, builds the release binary and writes the package
 `release-assets/nas-cipher-<version>-linux-x64.tar.gz` with its checksum. `npm run release:merge`
-bumps the version, merges and tags, and the tag starts the build pipeline that publishes the
-release.
+bumps the version in `package.json`, `Cargo.toml` and `sonar-project.properties`, merges and tags,
+and the tag starts the build pipeline that publishes the release.
+
+## Quality checks
+
+`npm run test:sonar` runs the script tests, generates coverage with `cargo llvm-cov` and a clippy
+report, then runs the scanner through Podman. Start SonarQube with `npm run podman:sonar:up`. It
+shares the instance used by the other nas-os projects, with its own project key (`nas-cipher`).
+
+```bash
+cargo install cargo-llvm-cov --locked
+rustup component add llvm-tools-preview
+```

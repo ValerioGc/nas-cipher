@@ -1,6 +1,8 @@
 # Rust build and analysis output
 /target/
 /coverage/
+/clippy-report.json
+/.scannerwork/
 
 # Generated release artifacts
 /release-assets/

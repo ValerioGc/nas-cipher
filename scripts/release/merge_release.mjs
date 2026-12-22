@@ -10,7 +10,14 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { prepareRelease } from './prepare_release.mjs';
 
-const versionFiles = [['Cargo.toml', /^version = ".*"$/m, (version) => `version = "${version}"`]];
+const versionFiles = [
+  ['Cargo.toml', /^version = ".*"$/m, (version) => `version = "${version}"`],
+  [
+    'sonar-project.properties',
+    /^sonar\.projectVersion=.*$/m,
+    (version) => `sonar.projectVersion=${version}`,
+  ],
+];
 
 const option = (name) =>
   process.argv.find((argument) => argument.startsWith(`--${name}=`))?.split('=')[1];
