@@ -23,7 +23,6 @@ const RECOVERY_DOMAIN: &[u8] = b"nas-cipher recovery key v1";
 /// Highest iteration count of the OpenPGP iterated and salted S2K, the one GnuPG also reads.
 const S2K_COUNT: u8 = 255;
 
-/// Creates a key pair whose private part is locked by `password`.
 pub fn create<R: CryptoRng + ?Sized>(
     rng: &mut R,
     uid: &str,
@@ -48,7 +47,6 @@ pub fn public(key: &SignedSecretKey) -> SignedPublicKey {
     SignedPublicKey::from(key.clone())
 }
 
-/// The key file for GnuPG, still locked by the password it had on the NAS.
 pub fn armored(key: &SignedSecretKey) -> Result<String> {
     Ok(key.to_armored_string(ArmorOptions::default())?)
 }
@@ -72,7 +70,6 @@ pub fn encryption_subkey(key: &SignedPublicKey) -> Result<&SignedPublicSubKey> {
         .ok_or(CipherError::NoMatchingKey)
 }
 
-/// Identifier written in the files encrypted for `key`.
 pub fn key_id(key: &SignedPublicKey) -> Result<KeyId> {
     Ok(encryption_subkey(key)?.legacy_key_id())
 }
@@ -171,8 +168,8 @@ fn invalid_params(error: impl std::fmt::Display) -> CipherError {
     })
 }
 
-/// Byte stream derived from the phrase, which stands in for randomness when the recovery key is
-/// generated, so that the same words always give the same key.
+/// Stands in for randomness when the recovery key is generated, so the same words always give the
+/// same key.
 struct PhraseRng {
     seed: Zeroizing<[u8; 32]>,
     counter: u64,

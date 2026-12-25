@@ -6,8 +6,8 @@ use super::error::ApiError;
 /// Highest number of files one operation may touch.
 pub const MAX_FILES: usize = 100_000;
 
-/// Turns a path sent by the launcher into a path inside the storage root. The folder is resolved
-/// with its links, the last name is kept as it is, so a link is refused later as not a file.
+/// Resolves a path of the launcher inside the storage root. The last name is kept as it is, so a
+/// link is refused later as not a file.
 pub fn resolve(root: &Path, raw: &str) -> Result<PathBuf, ApiError> {
     let path = Path::new(raw);
     let plain = path.is_absolute()
@@ -28,8 +28,8 @@ pub fn resolve(root: &Path, raw: &str) -> Result<PathBuf, ApiError> {
     Ok(parent.join(name))
 }
 
-/// The regular files under the selected paths, folders walked without following links.
-/// Temporary files of the engine are left out.
+/// The regular files under the selected paths, without following links and without the temporary
+/// files of the engine.
 pub fn files(selected: &[PathBuf]) -> Result<Vec<PathBuf>, ApiError> {
     files_within(selected, MAX_FILES)
 }

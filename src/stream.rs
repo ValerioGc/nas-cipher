@@ -8,8 +8,7 @@ use rand::RngExt;
 
 use crate::error::{CipherError, Result};
 
-/// How a caller follows and stops a running operation. The progress receives the bytes done and
-/// the bytes of the whole operation.
+/// Follows and stops a running operation. The progress receives the bytes done and the total.
 pub struct Control<'a> {
     progress: &'a (dyn Fn(u64, u64) + Sync),
     cancel: &'a AtomicBool,
@@ -37,8 +36,7 @@ impl<'a> Control<'a> {
     }
 }
 
-/// Reads a stream, reporting the progress and stopping when cancelled. `done` starts at the work
-/// already finished by an earlier step of the same operation.
+/// `done` starts at the work already finished by an earlier step of the same operation.
 pub(crate) struct ProgressReader<'a, R> {
     inner: R,
     done: u64,
@@ -87,7 +85,6 @@ pub(crate) struct TempFile {
 impl TempFile {
     pub(crate) fn beside(target: &Path) -> Result<(Self, File)> {
         let directory = target.parent().unwrap_or(Path::new("."));
-        // A short prefix of the name keeps the temporary name within the 255 bytes of a file name.
         let name: String = target
             .file_name()
             .ok_or_else(|| CipherError::NotAFile(target.to_path_buf()))?
@@ -171,10 +168,8 @@ pub(crate) fn open_source(path: &Path) -> Result<(File, fs::Metadata)> {
     Ok((File::open(path)?, metadata))
 }
 
-/// Gives the new file the permissions and, where allowed, the owner of the original.
-/// Gives the result the owner and the permissions of the source. Without the right to give the
-/// file away, the group is kept at least, since it grants the access on the data disks. Setuid and
-/// setgid bits are not copied.
+/// Gives the result the owner and the permissions of the source, without setuid and setgid. When
+/// the owner cannot change the group is kept, since it grants the access on the data disks.
 pub(crate) fn copy_attributes(from: &fs::Metadata, to: &Path) -> Result<()> {
     if std::os::unix::fs::chown(to, Some(from.uid()), Some(from.gid())).is_err() {
         let _ = std::os::unix::fs::chown(to, None, Some(from.gid()));

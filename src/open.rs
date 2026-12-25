@@ -13,14 +13,13 @@ use crate::stream::{self, Control, ProgressReader, TempFile};
 
 const BUFFER: usize = 1 << 16;
 
-/// What opens the file.
 pub enum Opener<'a> {
     Key(&'a UnlockedKey),
     Password(&'a Password),
 }
 
-/// Decrypts `source` into `target`. `target` appears only once the integrity check at the end of
-/// the file has passed, and never replaces an existing file.
+/// Decrypts `source` into `target`, which appears only after the integrity check and never replaces
+/// a file.
 pub fn open(
     source: &Path,
     target: &Path,
@@ -52,8 +51,8 @@ pub fn open_in_place(source: &Path, opener: &Opener<'_>, control: &Control<'_>) 
     Ok(target)
 }
 
-/// Decrypts a file of at most `limit` bytes into memory, for showing it without writing it in
-/// clear on the disk. Nothing is returned before the integrity check has passed.
+/// Decrypts a file of at most `limit` bytes into memory, never in clear on the disk. Nothing is
+/// returned before the integrity check has passed.
 pub fn open_to_memory(source: &Path, opener: &Opener<'_>, limit: u64) -> Result<Vec<u8>> {
     let (file, metadata) = stream::open_source(source)?;
     if !inspect::looks_encrypted(source)? {
@@ -129,9 +128,8 @@ where
     Ok(plain)
 }
 
-/// What a file whose content cannot be read is reported as. rPGP leaves out the quick check of
-/// the session key, as RFC 9580 advises, so when a password opens the file a wrong password and a
-/// damaged file look the same. A mistyped password must not look like a lost file.
+/// rPGP leaves out the quick check of the session key, as RFC 9580 advises, so a wrong password and
+/// a damaged file look the same. A mistyped password must not look like a lost file.
 fn unreadable(opener: &Opener<'_>) -> CipherError {
     match opener {
         Opener::Password(_) => CipherError::WrongPassword,

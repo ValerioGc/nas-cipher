@@ -16,8 +16,8 @@ fn derives_the_same_recovery_key_from_the_same_phrase() {
     assert_ne!(first.fingerprint(), other.fingerprint());
 }
 
-// A different value means a new rPGP derives other keys from the same words, and the phrases
-// already written down would stop opening the files.
+// A different value means a new rPGP derives other keys, so the phrases already written down would
+// not open the files.
 #[test]
 fn keeps_the_fingerprint_of_the_recovery_key_stable() {
     let key = recovery(&zero_phrase()).expect("recovery key");

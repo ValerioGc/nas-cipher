@@ -5,7 +5,6 @@ use serde_json::json;
 
 use crate::CipherError;
 
-/// Why a request was refused, sent as a status and a stable code.
 #[derive(Debug)]
 pub enum ApiError {
     Cipher(CipherError),

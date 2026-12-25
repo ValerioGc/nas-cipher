@@ -33,7 +33,6 @@ pub struct Failure {
     pub error: &'static str,
 }
 
-/// What the launcher shows of an operation.
 #[derive(Clone, Debug, Serialize)]
 pub struct Report {
     pub id: u64,
@@ -50,8 +49,7 @@ pub struct Report {
 
 /// The work done on each file of an operation.
 pub trait Work: Send + Sync + 'static {
-    /// Handles one file and returns the file written, nothing for a file left as it is (a file
-    /// already encrypted when sealing, a plain one when opening), or the code of the failure.
+    /// Returns the file written, nothing for a file left as it is, or the code of the failure.
     fn run(&self, path: &Path, control: &Control<'_>) -> Result<Option<PathBuf>, &'static str>;
 
     /// Called once, after the last file.
@@ -165,7 +163,6 @@ impl Job {
     }
 }
 
-/// The operations of the service, the running ones and those finished in the last hour.
 #[derive(Default)]
 pub struct Jobs {
     next: AtomicU64,

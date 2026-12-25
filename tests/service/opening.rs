@@ -51,7 +51,6 @@ impl Engine {
         self.state.store.public(name).unwrap().unwrap()
     }
 
-    /// Writes an encrypted file for the given keys and password.
     fn sealed(&self, name: &str, keys: &[&str], password: Option<&str>) -> PathBuf {
         let source = self.dir.file(&format!("{name}.plain"), name.as_bytes());
         let target = self.dir.path().join(name);

@@ -1,5 +1,5 @@
-//! The engine as a service. It keeps the keys of the NAS and works on the files of the storage,
-//! answering on a Unix socket that only the launcher may reach.
+//! The engine as a service, which keeps the keys and works on the files of the storage. Only the
+//! launcher reaches its Unix socket.
 
 pub mod error;
 mod jobs;
@@ -82,15 +82,14 @@ pub fn router(state: Arc<ServiceState>) -> Router {
     routes::router(state)
 }
 
-/// Serves the API until `shutdown` completes, then removes the socket.
 pub async fn run(
     config: Config,
     shutdown: impl Future<Output = ()> + Send + 'static,
 ) -> Result<(), Box<dyn Error + Send + Sync>> {
     prepare_socket(&config.socket).await?;
     let listener = UnixListener::bind(&config.socket)?;
-    // The folder of the socket admits only the launcher and the service, and every connection is
-    // checked against the user of the peer, so the socket itself stays open to its folder.
+    // The folder admits only the launcher and the service, and every connection is checked against
+    // the user of the peer.
     tokio::fs::set_permissions(&config.socket, Permissions::from_mode(0o666)).await?;
     let state = Arc::new(ServiceState::new(config.keys, config.root));
     println!("nas-cipher listening on {}", config.socket.display());

@@ -41,7 +41,6 @@ fn parse(args: Vec<OsString>) -> Result<Command, String> {
     }
 }
 
-/// Runs a command line and returns the exit status of the process.
 async fn launch(args: Vec<OsString>, shutdown: impl Future<Output = ()> + Send + 'static) -> u8 {
     match parse(args) {
         Ok(Command::Version) => {

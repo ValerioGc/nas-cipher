@@ -129,7 +129,6 @@ struct PasswordBody {
     password: Secret,
 }
 
-/// Creates the default key and the recovery key. The words are returned this once only.
 async fn activate(
     State(state): Shared,
     Json(body): Json<PasswordBody>,
@@ -263,8 +262,7 @@ async fn create_rule(
     .await
 }
 
-/// Removes the key of a rule once its password is confirmed. Its files stay readable with the
-/// recovery key.
+/// Its files stay readable with the recovery key.
 async fn remove_rule(
     State(state): Shared,
     Path(id): Path<String>,
@@ -376,7 +374,6 @@ enum JobRequest {
     },
 }
 
-/// The regular files under the selected paths, with their total size.
 fn selected_files(state: &ServiceState, raw: &[String]) -> Result<(Vec<PathBuf>, u64), ApiError> {
     let selected = raw
         .iter()
@@ -412,8 +409,7 @@ struct Copies {
     bytes: u64,
 }
 
-/// Resolves a copy operation. An original is a regular file sent once, a target an encrypted name
-/// in a folder that exists.
+/// An original is a regular file sent once, a target an encrypted name in a folder that exists.
 fn copy_targets(state: &ServiceState, copies: &[CopyRequest]) -> Result<Copies, ApiError> {
     if copies.is_empty() || copies.len() > paths::MAX_FILES {
         return Err(ApiError::InvalidRequest("too_many_files"));
@@ -447,8 +443,7 @@ fn copy_targets(state: &ServiceState, copies: &[CopyRequest]) -> Result<Copies, 
     })
 }
 
-/// Starts sealing or opening the selected files, or sealing copies of them elsewhere. The
-/// operation goes on after the answer.
+/// The operation goes on after the answer.
 async fn start_job(
     State(state): Shared,
     Json(request): Json<JobRequest>,

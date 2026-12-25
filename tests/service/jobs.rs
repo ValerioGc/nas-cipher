@@ -5,8 +5,7 @@ use crate::support::TempDir;
 
 const WAIT: Duration = Duration::from_secs(30);
 
-/// Writes each file name into a `.done` file beside it, leaves `skip` files alone and fails on
-/// `bad` files.
+/// Writes each name into a `.done` file, leaves `skip` files alone and fails on `bad` ones.
 #[derive(Default)]
 struct Mark {
     finished: Arc<AtomicUsize>,
@@ -36,7 +35,6 @@ impl Work for Mark {
     }
 }
 
-/// Waits until the operation is cancelled.
 struct Hold;
 
 impl Work for Hold {

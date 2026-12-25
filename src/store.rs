@@ -11,8 +11,8 @@ use crate::stream::TempFile;
 
 const MAX_NAME: usize = 64;
 
-/// The keys of the NAS in one folder, readable by the service only. A private key is always
-/// locked by its password, except the recovery key, of which only the public part is kept.
+/// The keys of the NAS in one folder, readable by the service only. Private keys are locked by
+/// their password, and of the recovery key only the public part is kept.
 pub struct KeyStore {
     dir: PathBuf,
 }
@@ -22,7 +22,6 @@ impl KeyStore {
         Self { dir: dir.into() }
     }
 
-    /// Stores a private key and its public part.
     pub fn save_secret(&self, name: &str, key: &SignedSecretKey) -> Result<()> {
         self.write(&self.path(name, "key")?, |out| Ok(key.to_writer(out)?))?;
         self.save_public(name, &SignedPublicKey::from(key.clone()))

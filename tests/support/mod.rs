@@ -29,7 +29,6 @@ impl TempDir {
         path
     }
 
-    /// Names in the folder, sorted, to check that nothing was left behind.
     pub fn names(&self) -> Vec<String> {
         let mut names: Vec<String> = fs::read_dir(&self.0)
             .expect("read the test folder")
@@ -93,8 +92,7 @@ pub fn key() -> SignedSecretKey {
     keys::create(&mut rand::rng(), "Test <test@localhost>", &password()).expect("create a key")
 }
 
-/// Random bytes, except a first byte that no OpenPGP packet starts with, so that the content is
-/// never taken for an encrypted file.
+/// The first byte starts no OpenPGP packet, so the content never looks encrypted.
 pub fn content(size: usize) -> Vec<u8> {
     let mut data = vec![0u8; size];
     rand::rng().fill(&mut data[..]);

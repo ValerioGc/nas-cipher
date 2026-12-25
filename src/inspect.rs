@@ -15,9 +15,7 @@ const TAG_SKESK: u8 = 3;
 /// What an encrypted file says about who can open it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Envelope {
-    /// Encryption keys the file was encrypted for.
     pub key_ids: Vec<KeyId>,
-    /// Whether a password opens the file.
     pub password: bool,
 }
 
@@ -27,8 +25,7 @@ impl Envelope {
     }
 }
 
-/// Tells from the first bytes, without trusting the extension, whether a file looks like an
-/// encrypted OpenPGP message.
+/// Decided from the first bytes, whatever the extension.
 pub fn looks_encrypted(path: &Path) -> Result<bool> {
     let mut head = [0u8; ARMOR.len()];
     let mut file = File::open(path)?;
@@ -53,7 +50,6 @@ pub fn looks_encrypted(path: &Path) -> Result<bool> {
     }))
 }
 
-/// Reads the recipients of an encrypted file, or `None` when the file is not encrypted.
 pub fn inspect(path: &Path) -> Result<Option<Envelope>> {
     if !looks_encrypted(path)? {
         return Ok(None);

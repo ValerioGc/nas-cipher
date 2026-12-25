@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-#
-# Removes the encryption engine from the machine. The keys stay unless --purge asks for them.
-# --purge asks to type 'delete' first, --yes next to it skips the question. The installation leaves
-# this script in /usr/local/lib/nas-cipher.
+# Removes the encryption engine. The keys stay unless --purge asks for them, after a confirmation
+# that --yes skips.
 #
 #   sudo scripts/uninstall.sh [--purge [--yes]]
 

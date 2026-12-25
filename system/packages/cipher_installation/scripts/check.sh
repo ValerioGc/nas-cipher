@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-#
 # Checks that the encryption engine is installed and answers, without changing anything.
 #
 #   sudo scripts/check.sh

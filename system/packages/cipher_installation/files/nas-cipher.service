@@ -1,10 +1,8 @@
-# The encryption engine of the NAS. It keeps the keys in its state directory and seals and opens
-# the files of the data disks for the launcher, the only client its socket admits. Installed by
-# system/packages/cipher_installation/install.sh, enabled only once the engine is activated from
-# the security center.
+# The encryption engine, which keeps the keys in its state directory and works on the data disks for
+# the launcher. Enabled only once activated from the security center.
 #
-# The socket folder belongs to the launcher (user nas-os), which the engine admits as its owner,
-# and to the group nas-cipher, so no application can reach the socket or put one in its place.
+# The socket folder belongs to the launcher and to the group nas-cipher, so no application can reach
+# the socket or replace it.
 
 [Unit]
 Description=nas-os encryption engine
@@ -24,7 +22,7 @@ Environment=TOKIO_WORKER_THREADS=2 MALLOC_ARENA_MAX=2
 Restart=on-failure
 RestartSec=2
 
-# Behind what the person is doing on the NAS.
+# Gives way to the rest of the NAS.
 Nice=10
 CPUWeight=50
 IOSchedulingClass=best-effort

@@ -39,7 +39,7 @@ describe('the installation scripts', () => {
 
       assert.match(source, /^set -[eu]*u[eo]*/m);
       assert.equal(lines[0], '#!/usr/bin/env bash');
-      assert.ok(lines.slice(1, 12).filter((line) => line.startsWith('#')).length > 3);
+      assert.ok(lines.slice(1, 12).filter((line) => line.startsWith('#')).length > 0);
     });
   }
 

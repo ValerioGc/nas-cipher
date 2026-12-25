@@ -61,9 +61,8 @@ impl Keyring {
     }
 }
 
-/// Opens files with the password, the recovery key and the remembered secrets of one request.
-/// The recovery key comes first when the words are given, then the keys of the NAS, then the
-/// passwords of files.
+/// Opens files with the secrets of one request, the recovery key first, then the keys of the NAS,
+/// then the passwords.
 pub struct Opening {
     state: Arc<ServiceState>,
     keyring: Keyring,
@@ -183,8 +182,7 @@ impl Opening {
         }
     }
 
-    /// Records whether the password of the request was right, to slow down the next attempts
-    /// after a wrong one.
+    /// A wrong password slows down the next attempts.
     pub fn settle_password(&self) {
         if self.right.load(Ordering::Relaxed) {
             self.state.throttle.succeeded();
@@ -218,8 +216,7 @@ pub struct SealWork {
 }
 
 impl SealWork {
-    /// Seals `path` for the recipients of the operation, into `target` or else beside itself. A
-    /// file already encrypted is left as it is.
+    /// Without `target` the result goes beside `path`. A file already encrypted is left as it is.
     fn seal(
         &self,
         path: &Path,
@@ -248,7 +245,6 @@ impl Work for SealWork {
     }
 }
 
-/// Seals copies of files elsewhere, leaving the originals as they are.
 pub struct CopyWork {
     pub seal: SealWork,
     /// Where the copy of each original goes.

@@ -125,7 +125,6 @@ impl Service {
         self.call("GET", uri, Value::Null).await
     }
 
-    /// Starts an operation and waits for its end.
     async fn job(&self, request: Value) -> Value {
         let started = self.call("POST", "/jobs", request).await;
         assert_eq!(started.status, StatusCode::ACCEPTED, "{:?}", started.json());

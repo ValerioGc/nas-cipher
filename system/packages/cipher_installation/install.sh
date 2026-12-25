@@ -1,16 +1,11 @@
 #!/usr/bin/env bash
-#
-# Installs the encryption engine of the NAS, the binary, its unit and its group.
+# Installs the encryption engine, its unit and its group from the release package.
 #
 #   sudo ./install.sh [--enable] [path/to/binary]
 #   ./install.sh --dry-run        # prints the commands without running them
 #
-# It runs from the release package (`npm run release:package`), which puts the binary in bin/ next
-# to this script. The launcher runs it with --enable when the engine is activated from the security
-# center. Without --enable the unit is installed but not enabled, and an engine that was running
-# starts again on the new binary.
-#
-# The keys in /var/lib/private/nas-cipher are never touched.
+# The launcher uses --enable when the engine is activated. The keys in /var/lib/private/nas-cipher
+# are never touched.
 
 set -euo pipefail
 

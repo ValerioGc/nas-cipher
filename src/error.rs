@@ -2,7 +2,6 @@ use std::fmt;
 use std::io;
 use std::path::PathBuf;
 
-/// Why an operation of the engine did not complete.
 #[derive(Debug)]
 pub enum CipherError {
     /// The password does not open the key or the file.
@@ -29,7 +28,6 @@ pub enum CipherError {
     InvalidKeyName,
     /// The operation was interrupted on request.
     Cancelled,
-    /// Reading or writing a file failed.
     Io(io::Error),
     /// The OpenPGP library refused the operation.
     Pgp(pgp::errors::Error),

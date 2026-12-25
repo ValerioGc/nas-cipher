@@ -15,7 +15,6 @@ use crate::inspect;
 use crate::keys;
 use crate::stream::{self, Control, ProgressReader, TempFile};
 
-/// Extension of the files written by the engine.
 pub const EXTENSION: &str = "gpg";
 
 const BUFFER: usize = 1 << 16;
@@ -30,8 +29,8 @@ pub struct Recipients<'a> {
     pub password: Option<&'a Password>,
 }
 
-/// Encrypts `source` into `target`, then reads the result back and compares it with the source.
-/// `target` appears only once the check has passed, and never replaces an existing file.
+/// Encrypts `source` into `target` and compares the result with the source. `target` appears only
+/// after the check and never replaces a file.
 pub fn seal(
     source: &Path,
     target: &Path,
