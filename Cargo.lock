@@ -1063,7 +1063,7 @@ dependencies = [
 
 [[package]]
 name = "nas-cipher"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "axum",
  "http-body-util",
