@@ -3,6 +3,9 @@
 #
 # The socket folder belongs to the launcher and to the group nas-cipher, so no application can reach
 # the socket or replace it.
+#
+# The dynamic user has a name of its own, since systemd refuses one equal to an existing group. The
+# socket folder is optional because it appears only with ExecStartPre.
 
 [Unit]
 Description=nas-os encryption engine
@@ -13,10 +16,11 @@ Type=exec
 ExecStartPre=+/usr/bin/install -d -m 0770 -o nas-os -g nas-cipher /run/nas-cipher
 ExecStart=/usr/local/bin/nas-cipher serve --listen /run/nas-cipher/cipher.sock --keys /var/lib/nas-cipher/keys --root /srv/storage
 DynamicUser=yes
+User=nas-cipher-engine
 SupplementaryGroups=nas-cipher nas-storage
 StateDirectory=nas-cipher
 StateDirectoryMode=0700
-ReadWritePaths=/run/nas-cipher -/srv/storage
+ReadWritePaths=-/run/nas-cipher -/srv/storage
 UMask=0007
 Environment=TOKIO_WORKER_THREADS=2 MALLOC_ARENA_MAX=2
 Restart=on-failure

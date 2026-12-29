@@ -213,10 +213,11 @@ describe('the unit', () => {
       'ExecStartPre=+/usr/bin/install -d -m 0770 -o nas-os -g nas-cipher /run/nas-cipher',
       'ExecStart=/usr/local/bin/nas-cipher serve --listen /run/nas-cipher/cipher.sock --keys /var/lib/nas-cipher/keys --root /srv/storage',
       'DynamicUser=yes',
+      'User=nas-cipher-engine\n',
       'SupplementaryGroups=nas-cipher nas-storage',
       'StateDirectory=nas-cipher',
       'StateDirectoryMode=0700',
-      'ReadWritePaths=/run/nas-cipher -/srv/storage',
+      'ReadWritePaths=-/run/nas-cipher -/srv/storage',
       'PrivateNetwork=yes',
       'RestrictAddressFamilies=AF_UNIX\n',
       'CapabilityBoundingSet=\n',
@@ -225,5 +226,12 @@ describe('the unit', () => {
     ]) {
       assert.ok(unit.includes(line), line);
     }
+  });
+
+  it('names its dynamic user unlike the group install.sh makes, or systemd refuses to start it', () => {
+    const [, group] = readFileSync(join(INSTALLATION, 'install.sh'), 'utf8').match(/^readonly GROUP=(.+)$/m);
+    const [, user] = unit.match(/^User=(.+)$/m);
+
+    assert.notEqual(user, group);
   });
 });
