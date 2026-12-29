@@ -1,3 +1,5 @@
+use std::io;
+
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
@@ -13,6 +15,9 @@ pub enum ApiError {
     WeakPassword,
     PasswordRequired,
     InvalidPath,
+    /// The engine may not enter the folder or read the file.
+    AccessDenied,
+    PathNotFound,
     InvalidRequest(&'static str),
     KeyNotFound,
     KeyExists,
@@ -32,6 +37,8 @@ impl ApiError {
             Self::WeakPassword => (StatusCode::BAD_REQUEST, "weak_password"),
             Self::PasswordRequired => (StatusCode::BAD_REQUEST, "password_required"),
             Self::InvalidPath => (StatusCode::BAD_REQUEST, "invalid_path"),
+            Self::AccessDenied => (StatusCode::FORBIDDEN, "access_denied"),
+            Self::PathNotFound => (StatusCode::NOT_FOUND, "path_not_found"),
             Self::InvalidRequest(code) => (StatusCode::BAD_REQUEST, code),
             Self::KeyNotFound => (StatusCode::NOT_FOUND, "key_not_found"),
             Self::KeyExists => (StatusCode::CONFLICT, "key_exists"),
@@ -47,6 +54,15 @@ fn cipher_status(error: &CipherError) -> StatusCode {
         CipherError::TooLarge => StatusCode::PAYLOAD_TOO_LARGE,
         CipherError::Io(_) | CipherError::Pgp(_) => StatusCode::INTERNAL_SERVER_ERROR,
         _ => StatusCode::BAD_REQUEST,
+    }
+}
+
+/// Why a path could not be reached.
+pub fn unreachable(error: &io::Error) -> ApiError {
+    match error.kind() {
+        io::ErrorKind::PermissionDenied => ApiError::AccessDenied,
+        io::ErrorKind::NotFound => ApiError::PathNotFound,
+        _ => ApiError::InvalidPath,
     }
 }
 

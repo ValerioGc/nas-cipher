@@ -49,6 +49,7 @@ impl CipherError {
             Self::PhraseMismatch => "phrase_mismatch",
             Self::InvalidKeyName => "invalid_key_name",
             Self::Cancelled => "cancelled",
+            Self::Io(error) if error.kind() == io::ErrorKind::PermissionDenied => "access_denied",
             Self::Io(_) => "io",
             Self::Pgp(_) => "pgp",
         }

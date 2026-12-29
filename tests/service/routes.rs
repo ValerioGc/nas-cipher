@@ -459,7 +459,7 @@ async fn seals_copies_elsewhere_and_leaves_the_originals_alone() {
     assert_eq!(
         refused(json!([{ "from": original, "to": service.storage("missing/photo.jpg.gpg") }]))
             .await,
-        "invalid_path"
+        "path_not_found"
     );
     assert_eq!(
         refused(json!([{ "from": service.storage("backup"), "to": service.storage("b.gpg") }]))

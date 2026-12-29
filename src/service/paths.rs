@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
-use super::error::ApiError;
+use super::error::{unreachable, ApiError};
 
 /// Highest number of files one operation may touch.
 pub const MAX_FILES: usize = 100_000;
@@ -20,8 +20,8 @@ pub fn resolve(root: &Path, raw: &str) -> Result<PathBuf, ApiError> {
     if !plain {
         return Err(ApiError::InvalidPath);
     }
-    let root = fs::canonicalize(root).map_err(|_| ApiError::InvalidPath)?;
-    let parent = fs::canonicalize(parent).map_err(|_| ApiError::InvalidPath)?;
+    let root = fs::canonicalize(root).map_err(|error| unreachable(&error))?;
+    let parent = fs::canonicalize(parent).map_err(|error| unreachable(&error))?;
     if !parent.starts_with(&root) {
         return Err(ApiError::InvalidPath);
     }
@@ -43,7 +43,7 @@ fn files_within(selected: &[PathBuf], limit: usize) -> Result<Vec<PathBuf>, ApiE
         };
         if metadata.is_dir() {
             let mut children: Vec<PathBuf> = fs::read_dir(&path)
-                .map_err(|_| ApiError::InvalidPath)?
+                .map_err(|error| unreachable(&error))?
                 .filter_map(|entry| entry.ok().map(|entry| entry.path()))
                 .collect();
             children.sort();

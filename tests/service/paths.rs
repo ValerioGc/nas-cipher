@@ -1,4 +1,4 @@
-use std::os::unix::fs::symlink;
+use std::os::unix::fs::{symlink, PermissionsExt};
 
 use super::*;
 use crate::support::TempDir;
@@ -31,7 +31,6 @@ fn refuses_paths_outside_the_root_or_not_plain() {
         "relative/file".to_string(),
         "/".to_string(),
         format!("{base}/docs/../file"),
-        format!("{base}/missing/file"),
         format!("{base}/escape/file"),
         text(&other.path().join("file")),
     ] {
@@ -39,6 +38,30 @@ fn refuses_paths_outside_the_root_or_not_plain() {
             matches!(resolve(root.path(), &raw), Err(ApiError::InvalidPath)),
             "{raw}"
         );
+    }
+}
+
+#[test]
+fn tells_a_folder_that_is_gone_from_one_that_is_closed() {
+    let root = TempDir::new();
+    let missing = text(&root.path().join("missing/file"));
+    assert!(matches!(
+        resolve(root.path(), &missing),
+        Err(ApiError::PathNotFound)
+    ));
+
+    let closed = root.path().join("closed");
+    fs::create_dir_all(closed.join("inner")).expect("folders");
+    fs::set_permissions(&closed, fs::Permissions::from_mode(0o000)).expect("closed");
+    // Root enters every folder.
+    let enforced = fs::read_dir(&closed).is_err();
+    let raw = text(&closed.join("inner/file"));
+    let resolved = resolve(root.path(), &raw);
+    let walked = files(std::slice::from_ref(&closed));
+    fs::set_permissions(&closed, fs::Permissions::from_mode(0o700)).expect("open again");
+    if enforced {
+        assert!(matches!(resolved, Err(ApiError::AccessDenied)));
+        assert!(matches!(walked, Err(ApiError::AccessDenied)));
     }
 }
 

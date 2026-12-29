@@ -1,5 +1,3 @@
-use std::io;
-
 use super::*;
 
 #[test]
@@ -23,6 +21,21 @@ fn answers_each_refusal_with_its_status_and_code() {
         ),
         (
             ApiError::InvalidPath,
+            StatusCode::BAD_REQUEST,
+            "invalid_path",
+        ),
+        (
+            unreachable(&io::ErrorKind::PermissionDenied.into()),
+            StatusCode::FORBIDDEN,
+            "access_denied",
+        ),
+        (
+            unreachable(&io::ErrorKind::NotFound.into()),
+            StatusCode::NOT_FOUND,
+            "path_not_found",
+        ),
+        (
+            unreachable(&io::ErrorKind::NotADirectory.into()),
             StatusCode::BAD_REQUEST,
             "invalid_path",
         ),

@@ -28,6 +28,10 @@ fn gives_every_error_a_code_and_a_message() {
         (CipherError::InvalidKeyName, "invalid_key_name"),
         (CipherError::Cancelled, "cancelled"),
         (io::Error::other("disk gone").into(), "io"),
+        (
+            io::Error::from(io::ErrorKind::PermissionDenied).into(),
+            "access_denied",
+        ),
         (pgp_error(), "pgp"),
     ];
     for (error, code) in errors {

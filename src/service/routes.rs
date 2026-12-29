@@ -12,7 +12,7 @@ use pgp::types::KeyDetails;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use super::error::ApiError;
+use super::error::{unreachable, ApiError};
 use super::jobs::{Action, Report};
 use super::opening::{
     CopyWork, Keyring, Lock, OpenWork, Opening, SealWork, DEFAULT_KEY, RECOVERY_KEY, RULE_PREFIX,
@@ -377,9 +377,18 @@ enum JobRequest {
 fn selected_files(state: &ServiceState, raw: &[String]) -> Result<(Vec<PathBuf>, u64), ApiError> {
     let selected = raw
         .iter()
-        .map(|raw| resolve(&state.root, raw))
+        .map(|raw| {
+            resolve(&state.root, raw)
+                .inspect_err(|error| eprintln!("<4>{raw} refused, {}", error.code()))
+        })
         .collect::<Result<Vec<_>, _>>()?;
     let files = paths::files(&selected)?;
+    if files.is_empty() {
+        for path in &selected {
+            path.symlink_metadata()
+                .map_err(|error| unreachable(&error))?;
+        }
+    }
     let bytes = files
         .iter()
         .filter_map(|file| file.symlink_metadata().ok())
